@@ -3,7 +3,7 @@
 </p>
 
 
-> 🇬🇧 [English version](README.en.md)
+> 🇬🇧 [English version](https://github.com/Aerya/Gluetun-Companion/wiki/Home)
 
 
 # Gluetun Companion
@@ -16,7 +16,7 @@
 <a href="https://github.com/Aerya/Gluetun-Companion/blob/main/.github/dependabot.yml"><img src="https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&logoColor=white" alt="Dependabot"></a>
 <a href="https://github.com/Aerya/Gluetun-Companion/pkgs/container/gluetun-companion"><img src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker"></a>
 <a href="#"><img src="https://img.shields.io/badge/arch-amd64%20%7C%20arm64-lightgrey" alt="arch"></a>
-<a href="README.en.md"><img src="https://img.shields.io/badge/i18n-FR%20%7C%20EN-informational" alt="i18n"></a>
+<a href="https://github.com/Aerya/Gluetun-Companion/wiki/Home"><img src="https://img.shields.io/badge/i18n-FR%20%7C%20EN-informational" alt="i18n"></a>
 <a href="https://github.com/qdm12/gluetun"><img src="https://img.shields.io/badge/Gluetun-compatible-0d1117?logo=github&logoColor=white" alt="Gluetun compatible"></a>
 <a href="https://airvpn.org/?referred_by=483746"><img src="https://img.shields.io/badge/AirVPN-compatible-1a7a3d?logoColor=white" alt="AirVPN"></a>
 <a href="https://protonvpn.com"><img src="https://img.shields.io/badge/Proton-compatible-6d4aff?logo=protonvpn&logoColor=white" alt="Proton compatible"></a>
