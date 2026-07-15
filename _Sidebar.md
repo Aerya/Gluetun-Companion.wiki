@@ -1,31 +1,123 @@
-## Gluetun Companion
+# Gluetun Companion
 
 **Français**
 
-- [[Accueil]]
-- [[Installation]]
-- [[Configuration]]
-- [[Fonctionnement]]
-- [[Trackers-BitTorrent]]
-- [[Port-Forwarding]]
-- [[Prometheus-Grafana]]
-- [[Unraid]]
-- [[Dépannage]]
-- [[Développement]]
+- [Compatibilité](Compatibilité)
+- [Démarrage rapide](Démarrage-rapide)
+  - [1. Exposer le proxy HTTP Gluetun sur l'hôte](Démarrage-rapide#1-exposer-le-proxy-http-gluetun-sur-lhôte)
+  - [2. Monter le dossier compose de Gluetun](Démarrage-rapide#2-monter-le-dossier-compose-de-gluetun)
+  - [3. Lancer le companion](Démarrage-rapide#3-lancer-le-companion)
+  - [4. Importer les serveurs](Démarrage-rapide#4-importer-les-serveurs)
+- [Fonctionnalités](Fonctionnalités)
+  - [Mesure de performances](Fonctionnalités#mesure-de-performances)
+  - [Résolveurs DNS observés](Fonctionnalités#résolveurs-dns-observés)
+  - [Sélection & bascule automatique](Fonctionnalités#sélection-bascule-automatique)
+  - [Pools de rotation](Fonctionnalités#pools-de-rotation)
+  - [Multi-provider (WireGuard & OpenVPN)](Fonctionnalités#multi-provider-wireguard-openvpn)
+  - [Catalogue de serveurs Gluetun](Fonctionnalités#catalogue-de-serveurs-gluetun)
+  - [Gestion des containers Docker](Fonctionnalités#gestion-des-containers-docker)
+  - [Contrôle trackers BitTorrent](Fonctionnalités#contrôle-trackers-bittorrent)
+  - [AirVPN](Fonctionnalités#airvpn)
+  - [Analyse & historique](Fonctionnalités#analyse-historique)
+  - [Interface & notifications](Fonctionnalités#interface-notifications)
+  - [Intégration & infrastructure](Fonctionnalités#intégration-infrastructure)
+- [Variables d'environnement](Variables-d-environnement)
+- [Fonctionnement](Fonctionnement)
+  - [Mode Sidecar (défaut)](Fonctionnement#mode-sidecar-défaut)
+  - [Mode Proxy HTTP (optionnel)](Fonctionnement#mode-proxy-http-optionnel)
+  - [Containers à redémarrer après bascule](Fonctionnement#containers-à-redémarrer-après-bascule)
+  - [Containers à stopper pendant le benchmark](Fonctionnement#containers-à-stopper-pendant-le-benchmark)
+  - [Contrôle des trackers BitTorrent via le VPN](Fonctionnement#contrôle-des-trackers-bittorrent-via-le-vpn)
+  - [Clients BitTorrent et découverte des trackers](Fonctionnement#clients-bittorrent-et-découverte-des-trackers)
+  - [Inventaire des ports forwardés VPN](Fonctionnement#inventaire-des-ports-forwardés-vpn)
+  - [Bandeau « Test en cours » et bouton Arrêter](Fonctionnement#bandeau-test-en-cours-et-bouton-arrêter)
+  - [Sélecteur de serveurs AirVPN](Fonctionnement#sélecteur-de-serveurs-airvpn)
+  - [Vérification rapide avant benchmark *(option)*](Fonctionnement#vérification-rapide-avant-benchmark-option)
+  - [Optimisation horaire *(option)*](Fonctionnement#optimisation-horaire-option)
+  - [Sélection intelligente du benchmark *(recommandée pour les gros catalogues)*](Fonctionnement#sélection-intelligente-du-benchmark-recommandée-pour-les-gros-catalogues)
+  - [Serveurs autorisés avant benchmark *(option)*](Fonctionnement#serveurs-autorisés-avant-benchmark-option)
+  - [Éviter les serveurs AirVPN chargés *(option, dédié [AirVPN](https://airvpn.org/?referred_by=483746))*](Fonctionnement#éviter-les-serveurs-airvpn-chargés-option-dédié-airvpn)
+  - [Écoute Docker events](Fonctionnement#écoute-docker-events)
+  - [Score de confiance par serveur](Fonctionnement#score-de-confiance-par-serveur)
+  - [Profils d'usage](Fonctionnement#profils-dusage)
+  - [Profils VPN (WireGuard & OpenVPN)](Fonctionnement#profils-vpn-wireguard-openvpn)
+  - [Pools de rotation](Fonctionnement#pools-de-rotation)
+  - [Score de sélection — composantes de stabilité](Fonctionnement#score-de-sélection-composantes-de-stabilité)
+  - [Vue patterns horaires (`/history/patterns`)](Fonctionnement#vue-patterns-horaires-historypatterns)
+  - [Détection de nouveaux serveurs AirVPN](Fonctionnement#détection-de-nouveaux-serveurs-airvpn)
+  - [Notifications contextuelles](Fonctionnement#notifications-contextuelles)
+  - [Jitter & Packet Loss](Fonctionnement#jitter-packet-loss)
+  - [Endpoint Prometheus `/metrics`](Fonctionnement#endpoint-prometheus-metrics)
+  - [REST API](Fonctionnement#rest-api)
+  - [Cycle automatique vs déclenchement manuel](Fonctionnement#cycle-automatique-vs-déclenchement-manuel)
+- [Dashboard Grafana](Dashboard-Grafana)
+  - [Métriques Prometheus disponibles](Dashboard-Grafana#métriques-prometheus-disponibles)
+- [Workflows automatisés](Workflows-automatisés)
+- [Notes](Notes)
+- [Sécurité](Sécurité)
+  - [Sécurité des images Docker](Sécurité#sécurité-des-images-docker)
+- [Crédits](Crédits)
+- [Licence](Licence)
 
 **English**
 
-- [[Home]]
-- [[Installation-en]]
-- [[Configuration-en]]
-- [[Operation-en]]
-- [[BitTorrent-Trackers-en]]
-- [[Port-Forwarding-en]]
-- [[Prometheus-Grafana-en]]
-- [[Unraid-en]]
-- [[Troubleshooting-en]]
-- [[Development-en]]
+- [Compatibility](Compatibility)
+- [Quick start](Quick-start)
+  - [1. Expose Gluetun's HTTP proxy on the host](Quick-start#1-expose-gluetuns-http-proxy-on-the-host)
+  - [2. Mount the Gluetun compose directory](Quick-start#2-mount-the-gluetun-compose-directory)
+  - [3. Run the companion](Quick-start#3-run-the-companion)
+  - [4. Import servers](Quick-start#4-import-servers)
+- [Features](Features)
+  - [Speed testing](Features#speed-testing)
+  - [Observed DNS resolvers](Features#observed-dns-resolvers)
+  - [Server selection & automatic switching](Features#server-selection-automatic-switching)
+  - [Rotation pools](Features#rotation-pools)
+  - [Multi-provider (WireGuard & OpenVPN)](Features#multi-provider-wireguard-openvpn)
+  - [Gluetun server catalogue](Features#gluetun-server-catalogue)
+  - [Docker container management](Features#docker-container-management)
+  - [BitTorrent tracker checks](Features#bittorrent-tracker-checks)
+  - [AirVPN](Features#airvpn)
+  - [Analysis & history](Features#analysis-history)
+  - [UI & notifications](Features#ui-notifications)
+  - [Integration & infrastructure](Features#integration-infrastructure)
+- [Environment variables](Environment-variables)
+- [How it works](How-it-works)
+  - [Sidecar mode (default)](How-it-works#sidecar-mode-default)
+  - [HTTP proxy mode (optional)](How-it-works#http-proxy-mode-optional)
+  - [Containers to restart after switch](How-it-works#containers-to-restart-after-switch)
+  - [Containers to pause during benchmark](How-it-works#containers-to-pause-during-benchmark)
+  - [BitTorrent tracker checks through the VPN](How-it-works#bittorrent-tracker-checks-through-the-vpn)
+  - [BitTorrent clients and tracker discovery](How-it-works#bittorrent-clients-and-tracker-discovery)
+  - [VPN forwarded port inventory](How-it-works#vpn-forwarded-port-inventory)
+  - ["Test running" banner and Stop button](How-it-works#test-running-banner-and-stop-button)
+  - [AirVPN server picker](How-it-works#airvpn-server-picker)
+  - [Quick check before benchmark *(option)*](How-it-works#quick-check-before-benchmark-option)
+  - [Time optimization *(option)*](How-it-works#time-optimization-option)
+  - [Smart benchmark selection *(recommended for large catalogues)*](How-it-works#smart-benchmark-selection-recommended-for-large-catalogues)
+  - [Allowed servers before benchmark *(option)*](How-it-works#allowed-servers-before-benchmark-option)
+  - [Avoid loaded AirVPN servers *(option, dedicated to [AirVPN](https://airvpn.org/?referred_by=483746))*](How-it-works#avoid-loaded-airvpn-servers-option-dedicated-to-airvpn)
+  - [Docker events listener](How-it-works#docker-events-listener)
+  - [Per-server confidence score](How-it-works#per-server-confidence-score)
+  - [Usage profiles](How-it-works#usage-profiles)
+  - [VPN profiles (WireGuard & OpenVPN)](How-it-works#vpn-profiles-wireguard-openvpn)
+  - [Rotation pools](How-it-works#rotation-pools)
+  - [Selection score — stability components](How-it-works#selection-score-stability-components)
+  - [Hourly patterns view (`/history/patterns`)](How-it-works#hourly-patterns-view-historypatterns)
+  - [New AirVPN server detection](How-it-works#new-airvpn-server-detection)
+  - [Contextual notifications](How-it-works#contextual-notifications)
+  - [Jitter & Packet Loss](How-it-works#jitter-packet-loss)
+  - [Prometheus `/metrics` Endpoint](How-it-works#prometheus-metrics-endpoint)
+  - [REST API](How-it-works#rest-api)
+  - [Automatic cycle vs manual trigger](How-it-works#automatic-cycle-vs-manual-trigger)
+- [Grafana dashboard](Grafana-dashboard)
+  - [Available Prometheus metrics](Grafana-dashboard#available-prometheus-metrics)
+- [Automated workflows](Automated-workflows)
+- [Notes](Notes-en)
+- [Security](Security)
+  - [Docker image security](Security#docker-image-security)
+- [Credits](Credits)
+- [License](License)
 
 ---
 
-[[Accueil|🇫🇷 Français]] · [[Home|🇬🇧 English]]
+[🇫🇷 Français](Accueil) · [🇬🇧 English](Home)
