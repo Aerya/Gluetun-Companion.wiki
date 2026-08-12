@@ -127,18 +127,32 @@ Each entry contains:
 - optional `on_port_change` command;
 - free-form note.
 
-For each declared port, the UI shows:
+For a **manual/static** rule, the UI checks:
 
 - whether the port is present in `FIREWALL_VPN_INPUT_PORTS`;
 - whether the port is present in `FIREWALL_INPUT_PORTS`;
 - whether the port is published on the Gluetun Docker container, per protocol;
 - qBittorrent listen port when the entry is linked to a qBittorrent client.
 
+For a **Gluetun native** rule, these static ports are not required. Companion instead checks that the Control Server responds, that a dynamic port is assigned, and that the linked client uses that same port. The UI therefore shows **Gluetun native port**, **Control Server**, and **not required** instead of the `FIREWALL_*` and Docker checks.
+
 The **Sync** button updates the linked client's listen port: qBittorrent through the Web API (`/api/v2/app/setPreferences` + read-back verification), or **rTorrent via XML-RPC** (`network.port_range.set` + read-back — *beta support, implemented against the XML-RPC spec but not yet validated on a live rTorrent instance; the `on_port_change` hook remains available as a fallback*). In **Gluetun native** mode, Companion first reads the Gluetun Control Server (`GET /v1/portforward`) and then pushes the returned port to the client.
 
 **Testing reachability from the Internet**: each rule's **Test from Internet** button performs a **real TCP connection** from Companion to `VPN_public_IP:port`. Since Companion egresses through your ISP connection (not the VPN tunnel), this exercises the actual inbound path: Internet → VPN provider → Gluetun → client. **TCP only** — UDP has no handshake and cannot be verified this way. The configuration indicators (firewall, Docker publishing, listen port) remain local checks; this button is the only one proving real reachability. For a manual external double-check: [canyouseeme.org](https://canyouseeme.org/) or [yougetsignal.com](https://www.yougetsignal.com/tools/open-ports/) (VPN public IP and port must be typed by hand — these sites cannot be pre-filled).
 
-To enable Gluetun native support, expose its [Control Server](https://github.com/qdm12/gluetun-wiki/blob/main/setup/advanced/control-server.md). In Companion, set the URL, for example `http://host.docker.internal:8967` when Docker publishes `8967:8000`. If Gluetun uses `apikey` authentication, also enter the `X-API-Key` value. Companion uses `/v1/portforward` as the primary source and retries the legacy `/v1/openvpn/portforwarded` endpoint if the Control Server rejects or does not expose the modern endpoint.
+To enable Gluetun native support, expose its [Control Server](https://github.com/qdm12/gluetun-wiki/blob/main/setup/advanced/control-server.md). The internal port remains `8000`, but the host port may differ: with `8043:8000`, the URL from Companion is for example `http://host.docker.internal:8043`. If your environment requires adding the Control Server to `FIREWALL_INPUT_PORTS`, enter the internal port `8000`, not `8043`.
+
+Leave the URL field empty when Docker autodetection works. With a custom mapping, Portainer, or Synology, enter it explicitly: the URL must be reachable from the **Companion container**, not only from the host or a browser. If Gluetun uses `apikey` authentication, enter the same value in `X-API-Key`. Companion uses `/v1/portforward` as the primary source and retries the legacy `/v1/openvpn/portforwarded` endpoint when needed.
+
+```bash
+# From the Docker host
+curl -i http://127.0.0.1:8043/v1/portforward
+
+# From Gluetun
+docker exec gluetun wget -S -O- http://127.0.0.1:8000/v1/portforward
+```
+
+The expected response is `HTTP/1.1 200 OK` with a port. A `401` or `403` means authentication was rejected. The recommended method is an API key generated with `docker run --rm qmcgaw/gluetun genkey`, configured in Gluetun, and copied to Companion. On a fully trusted LAN, `HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE={"auth":"none"}` is possible but strongly discouraged by Gluetun; never publish the Control Server to the Internet this way.
 
 #### ProtonVPN and qBittorrent
 
@@ -393,6 +407,8 @@ In **Settings → VPN profiles**:
 5. The *Active* and *Rotation allowed* toggles include or exclude the profile from automatic cycles
 
 > **Secret security**: encrypted values are stored with the prefix `enc:` in the database. They are only decrypted at the moment the Compose override is written or a sidecar container is launched — never exposed in logs or configuration exports.
+
+> **WireGuard: two different keys** — the main profile WireGuard private key is required to connect and switch Gluetun. The Sidecar private key is a second identity reserved for isolated benchmarks; entering it never replaces the main key.
 
 #### OpenVPN profiles
 

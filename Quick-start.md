@@ -96,6 +96,6 @@ Open **http://localhost:8765** — first login: enter the credentials you want (
 
 **Servers → Import from Gluetun**: the companion reads `SERVER_NAMES`, `SERVER_COUNTRIES`, etc. directly from the running container and imports each value with its filter type. The Gluetun catalogue can also import servers by country, city, region, hostname or name, with server-type filtering when the provider exposes it (for example `P2P`, `Streaming`, `Secure Core`, `Tor` or `Free` on ProtonVPN). Manual addition is also available on the same screen.
 
-> ⚠️ **Companion benchmarks each server individually, by name.** Setting `SERVER_COUNTRIES`, `SERVER_REGIONS` or `SERVER_CITIES` adds a single entry (e.g. "France") — Companion does **not** automatically discover individual servers in that country. Add each server by its name (`SERVER_NAMES`) for benchmarking to work. **Minimum 2 named servers required.**
+> **Each entry is a Gluetun target.** `SERVER_NAMES=CH#12` targets that exact server. `SERVER_COUNTRIES=Switzerland` targets the country: Companion requests “Switzerland”, then Gluetun selects a compatible endpoint in that country, just as it does on its own. To compare Proton servers individually, open the **Gluetun Catalogue** and import their names. More candidates may improve selection, but make benchmarks longer.
 
 ---

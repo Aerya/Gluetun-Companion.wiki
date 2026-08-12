@@ -127,18 +127,32 @@ Chaque entrée contient :
 - commande optionnelle `on_port_change` ;
 - note libre.
 
-Pour chaque port déclaré, l'interface affiche :
+Pour une règle **manuelle/statique**, l'interface vérifie :
 
 - présence du port dans `FIREWALL_VPN_INPUT_PORTS` ;
 - présence du port dans `FIREWALL_INPUT_PORTS` ;
 - publication Docker du port sur le container Gluetun, par protocole ;
 - port d'écoute qBittorrent lorsque l'entrée est liée à un client qBittorrent.
 
+Pour une règle **Natif Gluetun**, ces ports statiques ne sont pas requis. Companion vérifie plutôt que le Control Server répond, qu'un port dynamique est attribué et que le client lié utilise ce même port. L'interface affiche donc **Port natif Gluetun**, **Control Server** et **non requis** à la place des contrôles `FIREWALL_*` et Docker.
+
 Le bouton **Synchroniser** met à jour le port d'écoute du client lié : qBittorrent via l'API Web (`/api/v2/app/setPreferences` + relecture de vérification), ou **rTorrent via XML-RPC** (`network.port_range.set` + relecture — *support bêta, implémenté selon la spec XML-RPC mais pas encore validé sur une instance rTorrent réelle ; le hook `on_port_change` reste disponible en repli*). En mode **Natif Gluetun**, Companion lit d'abord le Control Server Gluetun (`GET /v1/portforward`) puis pousse le port retourné vers le client.
 
 **Tester l'accessibilité depuis Internet** : le bouton **Tester depuis Internet** de chaque règle effectue une **connexion TCP réelle** depuis Companion vers `IP_publique_VPN:port`. Companion sortant par la connexion de votre box (pas par le tunnel VPN), ce test exerce le vrai chemin entrant : Internet → fournisseur VPN → Gluetun → client. **TCP uniquement** — l'UDP n'a pas de handshake et n'est pas vérifiable ainsi. Les indicateurs de configuration (firewall, publication Docker, port d'écoute) restent des contrôles locaux ; ce bouton est le seul qui prouve l'accessibilité réelle. Pour une contre-vérification manuelle externe : [canyouseeme.org](https://canyouseeme.org/) ou [yougetsignal.com](https://www.yougetsignal.com/tools/open-ports/) (IP publique VPN et port à saisir à la main — ces sites ne sont pas pré-remplissables).
 
-Pour activer le support natif Gluetun, exposez son [Control Server](https://github.com/qdm12/gluetun-wiki/blob/main/setup/advanced/control-server.md). Dans Companion, renseignez l'URL, par exemple `http://host.docker.internal:8967` si le port Docker `8967:8000` est publié. Si Gluetun utilise une auth `apikey`, renseignez aussi la valeur `X-API-Key`. Companion utilise `/v1/portforward` comme source principale et retente l'endpoint legacy `/v1/openvpn/portforwarded` si le Control Server refuse ou ne propose pas l'endpoint moderne.
+Pour activer le support natif Gluetun, exposez son [Control Server](https://github.com/qdm12/gluetun-wiki/blob/main/setup/advanced/control-server.md). Le port interne reste `8000`, mais le port hôte peut être différent : avec `8043:8000`, l'URL depuis Companion est par exemple `http://host.docker.internal:8043`. Si votre environnement exige d'ajouter le Control Server à `FIREWALL_INPUT_PORTS`, indiquez le port interne `8000`, pas `8043`.
+
+Laissez le champ URL vide si l'autodétection Docker fonctionne. Avec un mapping personnalisé, Portainer ou Synology, renseignez-le explicitement : l'URL doit être joignable depuis le **container Companion**, pas seulement depuis l'hôte ou un navigateur. Si Gluetun utilise une auth `apikey`, renseignez la même valeur dans `X-API-Key`. Companion utilise `/v1/portforward` comme source principale et retente l'endpoint legacy `/v1/openvpn/portforwarded` si nécessaire.
+
+```bash
+# Depuis l'hôte Docker
+curl -i http://127.0.0.1:8043/v1/portforward
+
+# Depuis Gluetun
+docker exec gluetun wget -S -O- http://127.0.0.1:8000/v1/portforward
+```
+
+La réponse attendue est `HTTP/1.1 200 OK` avec un port. Un `401` ou `403` signifie que l'authentification a été refusée. La méthode recommandée est une clé API générée avec `docker run --rm qmcgaw/gluetun genkey`, configurée dans Gluetun puis recopiée dans Companion. Sur un LAN entièrement maîtrisé, `HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE={"auth":"none"}` est possible mais fortement déconseillé par Gluetun ; ne publiez jamais ainsi le Control Server sur Internet.
 
 #### ProtonVPN et qBittorrent
 
@@ -393,6 +407,8 @@ Dans **Paramètres → Profils VPN** :
 5. Les options *Actif* et *Rotation autorisée* permettent d'inclure ou exclure le profil des cycles automatiques
 
 > **Sécurité des secrets** : les valeurs chiffrées sont préfixées `enc:` en base. Elles ne sont déchiffrées qu'au moment de la construction de l'override Compose ou du lancement d'un container sidecar — jamais exposées dans les logs ni dans l'export de configuration.
+
+> **WireGuard : deux clés différentes** — la clé privée WireGuard du profil principal est obligatoire pour connecter et basculer Gluetun. La clé privée Sidecar est une seconde identité réservée aux benchmarks isolés ; la renseigner ne remplace jamais la clé principale.
 
 #### Profils OpenVPN
 
