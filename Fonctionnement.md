@@ -738,7 +738,7 @@ Le bloc **Trafic VPN en direct** (tableau de bord) et la page **Trafic** mesuren
 
 **Autorisations Docker.** Avec le socket monté directement (Unraid, Synology), rien n'est à configurer. Avec `docker-socket-proxy`, l'exec est refusé par défaut : Companion affiche « Mesure indisponible » et retente toutes les heures. Avec `CONTAINERS=1` et `POST=1`, la création d'exec reste autorisée par ce proxy ; seul son démarrage est refusé, donc chaque tentative laisse une entrée d'exec non démarrée dans Docker.
 
-Option recommandée : un **proxy dédié limité à Gluetun**, déclaré avec `TRAFFIC_DOCKER_HOST=tcp://traffic-proxy:2375`. Companion cible Gluetun par son nom (`/containers/<nom>/exec`) et vérifie après lecture que le conteneur n'a pas été recréé entre-temps. Remplacez `gluetun` par la valeur de `GLUETUN_CONTAINER` :
+Option conseillée : un **proxy dédié réservé à Companion**, déclaré avec `TRAFFIC_DOCKER_HOST=tcp://traffic-proxy:2375`. Companion cible Gluetun par son nom (`/containers/<nom>/exec`) et vérifie après lecture que le conteneur n'a pas été recréé entre-temps. Remplacez `gluetun` par la valeur de `GLUETUN_CONTAINER` :
 
 ```yaml
   traffic-proxy:
@@ -746,6 +746,7 @@ Option recommandée : un **proxy dédié limité à Gluetun**, déclaré avec `T
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
+    user: "65534:998"   # GID du groupe docker de l'hôte : getent group docker | cut -d: -f3
     security_opt: [no-new-privileges:true]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -756,7 +757,9 @@ Option recommandée : un **proxy dédié limité à Gluetun**, déclaré avec `T
       - '-allowPOST=/v1\..{1,2}/(containers/gluetun/exec|exec/[0-9a-f]{64}/start)'
 ```
 
-Alternative : `EXEC: 1` sur le proxy principal, qui autorise l'exec dans tous les conteneurs. Pour situer ce risque, `CONTAINERS=1` + `POST=1` (déjà requis par Companion) permettent de créer un conteneur avec n'importe quelle configuration, ce qui équivaut à un accès root sur l'hôte : `EXEC=1` ajoute un chemin plus direct sans relever ce plafond.
+**Test isolé** : le proxy dédié refuse l'exec dans les autres conteneurs (y compris via `..`, `%2F`, `//` ou un identifiant), la création, l'arrêt et la liste des conteneurs, et tout autre conteneur appelant. **Limites** : toute commande reste possible dans Gluetun, et un exec créé via le proxy principal (`CONTAINERS=1` + `POST=1` autorisent sa création partout) peut être démarré à travers le proxy dédié. Il n'ouvre donc rien aux autres clients du proxy principal, mais ne confine pas Companion lui-même.
+
+Alternative : `EXEC: 1` sur le proxy principal, qui ouvre l'exec à tous ses clients. Pour situer ce risque, `CONTAINERS=1` + `POST=1` (déjà requis par Companion) permettent de créer un conteneur avec n'importe quelle configuration, ce qui équivaut à un accès root sur l'hôte : `EXEC=1` ajoute un chemin plus direct sans relever ce plafond.
 
 **Limites.**
 - Les conteneurs en `network_mode: service:gluetun` ou `container:gluetun` partagent le tunnel : leur trafic est compté une seule fois, sans répartition par conteneur.
