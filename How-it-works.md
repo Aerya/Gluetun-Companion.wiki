@@ -723,6 +723,9 @@ The score is multiplied by a cumulative penalty factor:
 
 ### Real VPN traffic
 
+> [!IMPORTANT]
+> **Feature not available yet.** Real VPN traffic monitoring is under review in [PR #158](https://github.com/Aerya/Gluetun-Companion/pull/158). It is not included in the published stable image (`latest`): this section describes how it is designed to work.
+
 The **Live VPN traffic** block (dashboard) and the **Traffic** page measure the traffic that actually goes through the main Gluetun tunnel. These are not benchmark results.
 
 **Source.** Every 5 s by default, Companion runs `docker exec <gluetun> cat /proc/net/dev /sys/class/net/<iface>/ifindex`: read-only, no shell, no `privileged`, no extra container. Gluetun publishes no byte counters and Docker stats only see `eth0` (encrypted and LAN traffic): reading the tunnel interface inside its network namespace is the only faithful measurement. Interface: `VPN_INTERFACE` when set, otherwise `tun0`, then `wg0`, then a single `tun*`/`wg*`/`tap*` interface.
@@ -736,6 +739,12 @@ The **Live VPN traffic** block (dashboard) and the **Traffic** page measure the 
 **Tunnel state.** The interface alone does not prove the VPN works. "Tunnel connected" requires Gluetun's Docker healthcheck (a connection tested through the tunnel) to be `healthy`. `unhealthy` shows "Interface up, VPN failing"; a missing or starting healthcheck shows "Interface up". Counters are still measured. Prometheus: `gluetun_companion_vpn_tunnel_up` (interface) and `gluetun_companion_vpn_tunnel_healthy` (healthcheck, absent when unknown).
 
 **Docker permissions.** With the socket mounted directly (Unraid, Synology), nothing needs to be configured. With `docker-socket-proxy`, exec is refused by default: Companion shows "Measurement unavailable" and retries every hour. With `CONTAINERS=1` and `POST=1`, that proxy still allows creating the exec and only refuses starting it, so each attempt leaves an unstarted exec entry in Docker.
+
+> [!WARNING]
+> **Dedicated proxy security — read before using it:**
+> - **Incomplete isolation.** The dedicated proxy restricts *direct* Docker API access, but does not fully isolate Companion as long as it can also reach the main proxy: an exec created through the main proxy can be started through the dedicated proxy.
+> - **Commands are not limited.** Any command can be run inside Gluetun, not only reading network counters.
+> - **Docker GID required.** The image runs as `65534`: set the host's docker group GID in `user:`, otherwise the socket is unreadable.
 
 Recommended: a **dedicated proxy reserved for Companion**, set with `TRAFFIC_DOCKER_HOST=tcp://traffic-proxy:2375`. Companion targets Gluetun by name (`/containers/<name>/exec`) and checks after reading that the container was not recreated in the meantime. Replace `gluetun` with your `GLUETUN_CONTAINER` value:
 
