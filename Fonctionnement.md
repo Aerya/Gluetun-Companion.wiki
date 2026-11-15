@@ -722,6 +722,29 @@ Le score est multiplié par un facteur de pénalité cumulatif :
 
 > Un serveur rapide mais instable sera donc déclassé au profit d'un serveur légèrement moins rapide mais fiable.
 
+### Trafic VPN réel
+
+Le bloc **Trafic VPN en direct** (tableau de bord) et la page **Trafic** mesurent le trafic qui passe réellement dans le tunnel du Gluetun principal. Ce ne sont pas des résultats de benchmark.
+
+**Source.** Toutes les 5 s par défaut, Companion lance `docker exec <gluetun> cat /proc/net/dev /sys/class/net/<iface>/ifindex` : lecture seule, sans shell, sans `privileged`, sans conteneur supplémentaire. Gluetun ne publie pas de compteurs d'octets et les statistiques Docker ne voient que `eth0` (trafic chiffré et LAN) : lire l'interface du tunnel dans son espace réseau est la seule mesure fidèle. Interface : `VPN_INTERFACE` si elle est définie, sinon `tun0`, puis `wg0`, puis une interface `tun*`/`wg*`/`tap*` unique.
+
+**Identité du tunnel.** Chaque échantillon porte l'identité `conteneur | démarrage | interface | ifindex`. Si elle change (reconnexion, changement de serveur, redémarrage ou recréation de Gluetun), les compteurs repartent de zéro et la nouvelle valeur est comptée sans pic. Une baisse avec la même identité est traitée comme un débordement 32/64 bits si le débit obtenu est plausible, sinon comme une réinitialisation. Un débit supérieur à 3,2 Go/s est rejeté.
+
+**Interruptions.** Si la collecte s'interrompt plus de trois intervalles, le volume mesuré à la reprise est conservé mais réparti uniformément sur la période, sans débit instantané. Une interface absente donne l'état « Tunnel déconnecté » ; un Gluetun arrêté, « Gluetun arrêté » ; un `docker exec` refusé, « Mesure indisponible ».
+
+**Persistance.** Les compteurs, le total cumulé et des agrégats par minute (48 h), heure (90 j par défaut), jour (730 j par défaut) et mois (sans limite) sont stockés dans la base de Companion. L'écriture est atomique (version de l'état) : un redémarrage de Companion reprend là où il s'était arrêté et deux collecteurs ne peuvent pas compter deux fois le même octet. Le premier échantillon après l'activation ou une réinitialisation sert uniquement de référence. Les octets transférés pendant un benchmark sont marqués à part.
+
+**`docker-socket-proxy`.** `exec` nécessite `EXEC: 1`. Cette autorisation permet aussi d'exécuter des commandes dans les autres conteneurs : activez-la uniquement si ce compromis vous convient. Sans elle, Companion affiche « Mesure indisponible » et retente toutes les heures. Avec le socket monté directement (Unraid, Synology), rien n'est à configurer.
+
+**Limites.**
+- Les conteneurs en `network_mode: service:gluetun` ou `container:gluetun` partagent le tunnel : leur trafic est compté une seule fois, sans répartition par conteneur.
+- Les sondes de Companion via le proxy HTTP de Gluetun sont comptées ; les sidecars de benchmark ne le sont pas.
+- Les heures sont agrégées en UTC ; les jours et les mois suivent le fuseau `TZ`.
+
+**Réglages** (**Paramètres → Trafic VPN**) : activation, fréquence (3 à 60 s), conservation horaire (31 j minimum) et journalière (0 = illimité), unités (Mbps ou Mo/s, décimales ou binaires) et réinitialisation confirmée. La réinitialisation efface uniquement l'historique de trafic : le tunnel, Gluetun et les benchmarks ne sont pas touchés, et le compteur Prometheus repart de zéro.
+
+**API.** `GET /api/vpn-traffic/live` et `/api/vpn-traffic/history?range=live|1h|24h|7d|30d|months` (session WebUI), `GET /api/v1/traffic[?range=…]` (jeton API).
+
 ### Endpoint Prometheus `/metrics`
 
 L'endpoint `GET /metrics` expose les métriques clés au format texte Prometheus, sans dépendance externe.

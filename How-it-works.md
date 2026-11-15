@@ -721,6 +721,29 @@ The score is multiplied by a cumulative penalty factor:
 
 > A fast but unstable server will be ranked below a slightly slower but consistent one.
 
+### Real VPN traffic
+
+The **Live VPN traffic** block (dashboard) and the **Traffic** page measure the traffic that actually goes through the main Gluetun tunnel. These are not benchmark results.
+
+**Source.** Every 5 s by default, Companion runs `docker exec <gluetun> cat /proc/net/dev /sys/class/net/<iface>/ifindex`: read-only, no shell, no `privileged`, no extra container. Gluetun publishes no byte counters and Docker stats only see `eth0` (encrypted and LAN traffic): reading the tunnel interface inside its network namespace is the only faithful measurement. Interface: `VPN_INTERFACE` when set, otherwise `tun0`, then `wg0`, then a single `tun*`/`wg*`/`tap*` interface.
+
+**Tunnel identity.** Each sample carries the identity `container | start time | interface | ifindex`. When it changes (reconnection, server change, Gluetun restart or recreation), counters start from zero and the new value is counted with no spike. A decrease with the same identity is treated as a 32/64-bit wrap if the resulting rate is plausible, otherwise as a reset. Rates above 3.2 GB/s are discarded.
+
+**Gaps.** If collection stops for more than three intervals, the volume measured on resume is kept but spread evenly over the period, without an instantaneous rate. A missing interface shows "Tunnel disconnected"; a stopped Gluetun, "Gluetun stopped"; a refused `docker exec`, "Measurement unavailable".
+
+**Persistence.** Counters, the cumulative total and aggregates per minute (48 h), hour (90 d by default), day (730 d by default) and month (unlimited) are stored in Companion's database. Writes are atomic (state version): a Companion restart resumes where it stopped and two collectors can never count the same byte twice. The first sample after activation or a reset is only a baseline. Bytes transferred during a benchmark are tagged separately.
+
+**`docker-socket-proxy`.** `exec` requires `EXEC: 1`. It also allows running commands in other containers: enable it only if you accept this trade-off. Without it, Companion shows "Measurement unavailable" and retries every hour. With the socket mounted directly (Unraid, Synology), nothing needs to be configured.
+
+**Limits.**
+- Containers using `network_mode: service:gluetun` or `container:gluetun` share the tunnel: their traffic is counted once, with no per-container breakdown.
+- Companion's probes through the Gluetun HTTP proxy are counted; benchmark sidecars are not.
+- Hours are aggregated in UTC; days and months follow the `TZ` time zone.
+
+**Settings** (**Settings → VPN traffic**): enable/disable, interval (3 to 60 s), hourly retention (31 d minimum) and daily retention (0 = unlimited), units (Mbps or MB/s, decimal or binary) and a confirmed reset. The reset only clears traffic history: the tunnel, Gluetun and benchmarks are untouched, and the Prometheus counter starts again from zero.
+
+**API.** `GET /api/vpn-traffic/live` and `/api/vpn-traffic/history?range=live|1h|24h|7d|30d|months` (WebUI session), `GET /api/v1/traffic[?range=…]` (API token).
+
 ### Prometheus `/metrics` Endpoint
 
 The `GET /metrics` endpoint exposes key metrics in Prometheus text format, with no external dependencies.
