@@ -733,7 +733,29 @@ The **Live VPN traffic** block (dashboard) and the **Traffic** page measure the 
 
 **Persistence.** Counters, the cumulative total and aggregates per minute (48 h), hour (90 d by default), day (730 d by default) and month (unlimited) are stored in Companion's database. Writes are atomic (state version): a Companion restart resumes where it stopped and two collectors can never count the same byte twice. The first sample after activation or a reset is only a baseline. Bytes transferred during a benchmark are tagged separately.
 
-**`docker-socket-proxy`.** `exec` requires `EXEC: 1`. It also allows running commands in other containers: enable it only if you accept this trade-off. Without it, Companion shows "Measurement unavailable" and retries every hour. With the socket mounted directly (Unraid, Synology), nothing needs to be configured.
+**Tunnel state.** The interface alone does not prove the VPN works. "Tunnel connected" requires Gluetun's Docker healthcheck (a connection tested through the tunnel) to be `healthy`. `unhealthy` shows "Interface up, VPN failing"; a missing or starting healthcheck shows "Interface up". Counters are still measured. Prometheus: `gluetun_companion_vpn_tunnel_up` (interface) and `gluetun_companion_vpn_tunnel_healthy` (healthcheck, absent when unknown).
+
+**Docker permissions.** With the socket mounted directly (Unraid, Synology), nothing needs to be configured. With `docker-socket-proxy`, exec is refused by default: Companion shows "Measurement unavailable" and retries every hour. With `CONTAINERS=1` and `POST=1`, that proxy still allows creating the exec and only refuses starting it, so each attempt leaves an unstarted exec entry in Docker.
+
+Recommended: a **dedicated proxy restricted to Gluetun**, set with `TRAFFIC_DOCKER_HOST=tcp://traffic-proxy:2375`. Companion targets Gluetun by name (`/containers/<name>/exec`) and checks after reading that the container was not recreated in the meantime. Replace `gluetun` with your `GLUETUN_CONTAINER` value:
+
+```yaml
+  traffic-proxy:
+    image: wollomatic/socket-proxy:1
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - '-listenip=0.0.0.0'
+      - '-allowfrom=gluetun-companion'
+      - '-allowGET=((/v1\..{1,2})?/version|/v1\..{1,2}/containers/gluetun/json)'
+      - '-allowPOST=/v1\..{1,2}/(containers/gluetun/exec|exec/[0-9a-f]{64}/start)'
+```
+
+Alternative: `EXEC: 1` on the main proxy, which allows exec into every container. For context, `CONTAINERS=1` + `POST=1` (already required by Companion) allow creating a container with any configuration, which amounts to root access on the host: `EXEC=1` adds a more direct path without raising that ceiling.
 
 **Limits.**
 - Containers using `network_mode: service:gluetun` or `container:gluetun` share the tunnel: their traffic is counted once, with no per-container breakdown.

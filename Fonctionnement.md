@@ -734,7 +734,29 @@ Le bloc **Trafic VPN en direct** (tableau de bord) et la page **Trafic** mesuren
 
 **Persistance.** Les compteurs, le total cumulé et des agrégats par minute (48 h), heure (90 j par défaut), jour (730 j par défaut) et mois (sans limite) sont stockés dans la base de Companion. L'écriture est atomique (version de l'état) : un redémarrage de Companion reprend là où il s'était arrêté et deux collecteurs ne peuvent pas compter deux fois le même octet. Le premier échantillon après l'activation ou une réinitialisation sert uniquement de référence. Les octets transférés pendant un benchmark sont marqués à part.
 
-**`docker-socket-proxy`.** `exec` nécessite `EXEC: 1`. Cette autorisation permet aussi d'exécuter des commandes dans les autres conteneurs : activez-la uniquement si ce compromis vous convient. Sans elle, Companion affiche « Mesure indisponible » et retente toutes les heures. Avec le socket monté directement (Unraid, Synology), rien n'est à configurer.
+**État du tunnel.** La présence de l'interface ne prouve pas que le VPN fonctionne. « Tunnel connecté » exige que le healthcheck Docker de Gluetun (une connexion testée à travers le tunnel) soit `healthy`. `unhealthy` donne « Interface présente, VPN en échec » ; un healthcheck absent ou en démarrage, « Interface présente ». Les compteurs restent mesurés. Prometheus : `gluetun_companion_vpn_tunnel_up` (interface) et `gluetun_companion_vpn_tunnel_healthy` (healthcheck, absent s'il est inconnu).
+
+**Autorisations Docker.** Avec le socket monté directement (Unraid, Synology), rien n'est à configurer. Avec `docker-socket-proxy`, l'exec est refusé par défaut : Companion affiche « Mesure indisponible » et retente toutes les heures. Avec `CONTAINERS=1` et `POST=1`, la création d'exec reste autorisée par ce proxy ; seul son démarrage est refusé, donc chaque tentative laisse une entrée d'exec non démarrée dans Docker.
+
+Option recommandée : un **proxy dédié limité à Gluetun**, déclaré avec `TRAFFIC_DOCKER_HOST=tcp://traffic-proxy:2375`. Companion cible Gluetun par son nom (`/containers/<nom>/exec`) et vérifie après lecture que le conteneur n'a pas été recréé entre-temps. Remplacez `gluetun` par la valeur de `GLUETUN_CONTAINER` :
+
+```yaml
+  traffic-proxy:
+    image: wollomatic/socket-proxy:1
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - '-listenip=0.0.0.0'
+      - '-allowfrom=gluetun-companion'
+      - '-allowGET=((/v1\..{1,2})?/version|/v1\..{1,2}/containers/gluetun/json)'
+      - '-allowPOST=/v1\..{1,2}/(containers/gluetun/exec|exec/[0-9a-f]{64}/start)'
+```
+
+Alternative : `EXEC: 1` sur le proxy principal, qui autorise l'exec dans tous les conteneurs. Pour situer ce risque, `CONTAINERS=1` + `POST=1` (déjà requis par Companion) permettent de créer un conteneur avec n'importe quelle configuration, ce qui équivaut à un accès root sur l'hôte : `EXEC=1` ajoute un chemin plus direct sans relever ce plafond.
 
 **Limites.**
 - Les conteneurs en `network_mode: service:gluetun` ou `container:gluetun` partagent le tunnel : leur trafic est compté une seule fois, sans répartition par conteneur.

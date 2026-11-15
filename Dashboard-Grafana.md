@@ -29,7 +29,8 @@ En plus des métriques de base (`avg_dl`, `avg_ul`, `avg_latency`, `test_count`,
 | `gluetun_companion_rotation_pool_last_speed_mbps`, `*_last_rotation_timestamp_seconds`, `*_next_rotation_timestamp_seconds` | Métriques par pool (`pool`) |
 | `gluetun_companion_vpn_traffic_received_bytes_total`, `*_sent_bytes_total` | Octets reçus / envoyés dans le tunnel VPN réel (compteurs persistés, hors benchmarks) |
 | `gluetun_companion_vpn_traffic_receive_bytes_per_second`, `*_transmit_bytes_per_second` | Débit réel courant du tunnel (absent si non mesurable) |
-| `gluetun_companion_vpn_tunnel_up` | 1 si l'interface VPN de Gluetun est présente et mesurée |
+| `gluetun_companion_vpn_tunnel_up` | 1 si l'interface VPN de Gluetun est présente et mesurée (ne prouve pas que le VPN fonctionne) |
+| `gluetun_companion_vpn_tunnel_healthy` | Healthcheck Docker de Gluetun à travers le tunnel : 1 sain, 0 en échec (absent si inconnu) |
 | `gluetun_companion_vpn_traffic_monitoring_enabled`, `*_monitoring_available{status}` | Mesure activée / disponible (`status` : connected, unavailable, container_down…) |
 | `gluetun_companion_vpn_traffic_info{interface,protocol,provider}` | Tunnel mesuré |
 | `gluetun_companion_errors_total{type}` | Compteur d'erreurs par type : timeout, connection, vpn, other |
