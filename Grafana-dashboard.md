@@ -14,7 +14,7 @@ A Grafana dashboard JSON file is downloadable from **Settings**. It is pre-wired
 ### Available Prometheus metrics
 
 > [!NOTE]
-> The `gluetun_companion_vpn_traffic_*` and `gluetun_companion_vpn_tunnel_*` metrics come with [PR #158](https://github.com/Aerya/Gluetun-Companion/pull/158) and are not in the published stable image yet.
+> [VPN traffic](https://github.com/Aerya/Gluetun-Companion/wiki/VPN-traffic) · `/metrics`
 
 In addition to the base metrics (`avg_dl`, `avg_ul`, `avg_latency`, `test_count`, `failure_count`, `enabled`, `active`), Companion exposes:
 

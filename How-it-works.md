@@ -723,58 +723,7 @@ The score is multiplied by a cumulative penalty factor:
 
 ### Real VPN traffic
 
-> [!IMPORTANT]
-> **Feature not available yet.** Real VPN traffic monitoring is under review in [PR #158](https://github.com/Aerya/Gluetun-Companion/pull/158). It is not included in the published stable image (`latest`): this section describes how it is designed to work.
-
-The **Live VPN traffic** block (dashboard) and the **Traffic** page measure the traffic that actually goes through the main Gluetun tunnel. These are not benchmark results.
-
-**Source.** Every 5 s by default, Companion runs `docker exec <gluetun> cat /proc/net/dev /sys/class/net/<iface>/ifindex`: read-only, no shell, no `privileged`, no extra container. Gluetun publishes no byte counters and Docker stats only see `eth0` (encrypted and LAN traffic): reading the tunnel interface inside its network namespace is the only faithful measurement. Interface: `VPN_INTERFACE` when set, otherwise `tun0`, then `wg0`, then a single `tun*`/`wg*`/`tap*` interface.
-
-**Tunnel identity.** Each sample carries the identity `container | start time | interface | ifindex`. When it changes (reconnection, server change, Gluetun restart or recreation), counters start from zero and the new value is counted with no spike. A decrease with the same identity is treated as a 32/64-bit wrap if the resulting rate is plausible, otherwise as a reset. Rates above 3.2 GB/s are discarded.
-
-**Gaps.** If collection stops for more than three intervals, the volume measured on resume is kept but spread evenly over the period, without an instantaneous rate. A missing interface shows "Tunnel disconnected"; a stopped Gluetun, "Gluetun stopped"; a refused `docker exec`, "Measurement unavailable".
-
-**Persistence.** Counters, the cumulative total and aggregates per minute (48 h), hour (90 d by default), day (730 d by default) and month (unlimited) are stored in Companion's database. Writes are atomic (state version): a Companion restart resumes where it stopped and two collectors can never count the same byte twice. The first sample after activation or a reset is only a baseline. Bytes transferred during a benchmark are tagged separately.
-
-**Tunnel state.** The interface alone does not prove the VPN works. "Tunnel connected" requires Gluetun's Docker healthcheck (a connection tested through the tunnel) to be `healthy`. `unhealthy` shows "Interface up, VPN failing"; a missing or starting healthcheck shows "Interface up". Counters are still measured. Prometheus: `gluetun_companion_vpn_tunnel_up` (interface) and `gluetun_companion_vpn_tunnel_healthy` (healthcheck, absent when unknown).
-
-**Docker permissions.** With the socket mounted directly (Unraid, Synology), nothing needs to be configured. With `docker-socket-proxy`, exec is refused by default: Companion shows "Measurement unavailable" and retries every hour. With `CONTAINERS=1` and `POST=1`, that proxy still allows creating the exec and only refuses starting it, so each attempt leaves an unstarted exec entry in Docker.
-
-> [!WARNING]
-> **Dedicated proxy security — read before using it:**
-> - **Incomplete isolation.** The dedicated proxy restricts *direct* Docker API access, but does not fully isolate Companion as long as it can also reach the main proxy: an exec created through the main proxy can be started through the dedicated proxy.
-> - **Commands are not limited.** Any command can be run inside Gluetun, not only reading network counters.
-> - **Docker GID required.** The image runs as `65534`: set the host's docker group GID in `user:`, otherwise the socket is unreadable.
-
-Recommended: a **dedicated proxy reserved for Companion**, set with `TRAFFIC_DOCKER_HOST=tcp://traffic-proxy:2375`. Companion targets Gluetun by name (`/containers/<name>/exec`) and checks after reading that the container was not recreated in the meantime. Replace `gluetun` with your `GLUETUN_CONTAINER` value:
-
-```yaml
-  traffic-proxy:
-    image: wollomatic/socket-proxy:1
-    restart: unless-stopped
-    read_only: true
-    cap_drop: [ALL]
-    user: "65534:998"   # host docker group GID: getent group docker | cut -d: -f3
-    security_opt: [no-new-privileges:true]
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    command:
-      - '-listenip=0.0.0.0'
-      - '-allowfrom=gluetun-companion'
-      - '-allowGET=((/v1\..{1,2})?/version|/v1\..{1,2}/containers/gluetun/json)'
-      - '-allowPOST=/v1\..{1,2}/(containers/gluetun/exec|exec/[0-9a-f]{64}/start)'
-```
-
-**Isolated test**: the dedicated proxy refuses exec into other containers (including through `..`, `%2F`, `//` or an ID), creating, stopping and listing containers, and any other calling container. **Limits**: any command remains possible inside Gluetun, and an exec created through the main proxy (`CONTAINERS=1` + `POST=1` allow creating it anywhere) can be started through the dedicated proxy. It therefore opens nothing to other clients of the main proxy, but does not confine Companion itself.
-
-Alternative: `EXEC: 1` on the main proxy, which opens exec to all its clients. For context, `CONTAINERS=1` + `POST=1` (already required by Companion) allow creating a container with any configuration, which amounts to root access on the host: `EXEC=1` adds a more direct path without raising that ceiling.
-
-**Limits.**
-- Containers using `network_mode: service:gluetun` or `container:gluetun` share the tunnel: their traffic is counted once, with no per-container breakdown.
-- Companion's probes through the Gluetun HTTP proxy are counted; benchmark sidecars are not.
-- Hours are aggregated in UTC; days and months follow the `TZ` time zone.
-
-**Settings** (**Settings → VPN traffic**): enable/disable, interval (3 to 60 s), hourly retention (31 d minimum) and daily retention (0 = unlimited), units (Mbps or MB/s, decimal or binary) and a confirmed reset. The reset only clears traffic history: the tunnel, Gluetun and benchmarks are untouched, and the Prometheus counter starts again from zero.
+[VPN traffic](https://github.com/Aerya/Gluetun-Companion/wiki/VPN-traffic) — Collection, settings, per-app relay, proxy, eBPF and accounting differences.
 
 **API.** `GET /api/vpn-traffic/live` and `/api/vpn-traffic/history?range=live|1h|24h|7d|30d|months` (WebUI session), `GET /api/v1/traffic[?range=…]` (API token).
 

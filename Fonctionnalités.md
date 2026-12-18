@@ -1,5 +1,7 @@
 # Fonctionnalités
 
+- [Trafic VPN](https://github.com/Aerya/Gluetun-Companion/wiki/Trafic-VPN) — Débits, volumes par application, relais HTTP et passerelles.
+
 ### Mesure de performances
 - **Mode Sidecar** (défaut) — un container `gluetun-companion-test` clone la config réelle de Gluetun pour chaque serveur ; `gluetun-companion-sidecar` mesure le débit via **Ookla + librespeed en parallèle** (mode dual, défaut), Ookla seul, librespeed seul ou iperf3 directement dans le tunnel VPN ; votre Gluetun principal n'est jamais relancé pendant les tests
 - **Mode Proxy HTTP** (optionnel) — mesure via le proxy HTTP Gluetun sans container supplémentaire ; interrompt brièvement les services dépendants à chaque bascule

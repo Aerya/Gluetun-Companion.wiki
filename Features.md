@@ -1,5 +1,7 @@
 # Features
 
+- [VPN traffic](https://github.com/Aerya/Gluetun-Companion/wiki/VPN-traffic) — Rates, app volumes, HTTP relay and gateways.
+
 ### Speed testing
 - **Sidecar mode** (default) — a `gluetun-companion-test` container clones the real Gluetun config for each server; `gluetun-companion-sidecar` measures speed via **Ookla + librespeed in parallel** (dual mode, default), Ookla only, librespeed only, or iperf3 directly inside the VPN tunnel; your main Gluetun is never restarted during testing
 - **HTTP proxy mode** (optional) — measures speed via the Gluetun HTTP proxy with no extra containers; briefly interrupts dependent services on each server switch

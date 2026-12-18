@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Gluetun Companion" width="200">
+  <img src="https://raw.githubusercontent.com/Aerya/Gluetun-Companion/main/assets/logo.png" alt="Gluetun Companion" width="200">
 </p>
 
 
@@ -59,6 +59,8 @@ Gluetun Companion est une interface Web pour piloter automatiquement vos serveur
 ---
 
 ## Documentation
+
+- [Trafic VPN](https://github.com/Aerya/Gluetun-Companion/wiki/Trafic-VPN)
 
 - [Compatibilité](Compatibilité)
 - [Démarrage rapide](Démarrage-rapide)

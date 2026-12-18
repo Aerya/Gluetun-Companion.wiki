@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Gluetun Companion" width="200">
+  <img src="https://raw.githubusercontent.com/Aerya/Gluetun-Companion/main/assets/logo.png" alt="Gluetun Companion" width="200">
 </p>
 
 
@@ -60,6 +60,8 @@ Gluetun Companion is a Web UI for automatically managing WireGuard and OpenVPN s
 ---
 
 ## Documentation
+
+- [VPN traffic](https://github.com/Aerya/Gluetun-Companion/wiki/VPN-traffic)
 
 - [Compatibility](Compatibility)
 - [Quick start](Quick-start)

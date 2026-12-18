@@ -5,6 +5,9 @@
 | `SECRET_KEY` | *(requis)* | Clé Flask pour les sessions |
 | `GLUETUN_HOST` | `host.docker.internal` | Hôte du proxy HTTP Gluetun |
 | `GLUETUN_PROXY_PORT` | `8887` | Port du proxy HTTP Gluetun |
+| `TRAFFIC_RELAY_ALLOW` | vide | IPv4 privées ou CIDR autorisés, séparés par des virgules. Obligatoire pour le relais. [Trafic VPN](https://github.com/Aerya/Gluetun-Companion/wiki/Trafic-VPN) |
+| `TRAFFIC_GATEWAY_CHAIN` | HYDRA_GATEWAY | Chaîne iptables de la passerelle. [Trafic VPN](https://github.com/Aerya/Gluetun-Companion/wiki/Trafic-VPN) |
+| `TRAFFIC_DOCKER_HOST` | DOCKER_HOST | Proxy Docker dédié aux mesures. [Trafic VPN](https://github.com/Aerya/Gluetun-Companion/wiki/Trafic-VPN) |
 | `GLUETUN_CONTAINER` | `gluetun-airvpn` | Nom du container Gluetun |
 | `COMPOSE_DIR` | `/compose` | Chemin (dans le container) du dossier compose Gluetun |
 | `CONTROL_BACKEND` | `auto` | Backend de contrôle : détection automatique, ou `compose` / `unraid` pour forcer le mode |

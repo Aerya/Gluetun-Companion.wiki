@@ -34,6 +34,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       CONTAINERS: 1
+      EVENTS: 1
+      EXEC: 1
       IMAGES: 1
       NETWORKS: 1
       VOLUMES: 1
@@ -82,11 +84,11 @@ docker compose up -d
 ```
 
 > **Pourquoi `socket-proxy` ?**
-> Le socket Docker donne un accès quasi-total à l'hôte. Le proxy [Tecnativa](https://github.com/Tecnativa/docker-socket-proxy) s'intercale entre Companion et le socket, et restreint l'accès aux opérations nécessaires : lecture des containers/images/réseaux/volumes, et POST/DELETE requis pour créer et supprimer les containers sidecar temporaires. Il empêche notamment tout accès direct au daemon (exec, info, swarm…). Fonctionnement identique pour l'utilisateur, surface d'attaque réduite.
+> Le proxy Docker doit rester privé et réservé à Companion. Les droits de création de conteneurs et la permission `EXEC` sont sensibles. Cette dernière sert notamment à lire les compteurs réseau et autorise des commandes dans les conteneurs. [Trafic VPN](https://github.com/Aerya/Gluetun-Companion/wiki/Trafic-VPN)
 
 Ouvrir **http://localhost:8765** — première connexion : entrez le compte à créer (enregistré automatiquement).
 
-> **Unraid / DockerMan :** un template XML temporaire est disponible dans [`templates/unraid`](templates/unraid/README.md) pour une installation manuelle ou via *Private Apps*, en attendant une éventuelle publication Community Applications.
+> **Unraid / DockerMan :** un template XML temporaire est disponible dans [`templates/unraid`](https://github.com/Aerya/Gluetun-Companion/blob/main/templates/unraid/README.md) pour une installation manuelle ou via *Private Apps*, en attendant une éventuelle publication Community Applications.
 
 > **Companion dans la même stack que Gluetun ?**
 > Supprimez `extra_hosts` et utilisez le nom de service : `GLUETUN_HOST: gluetun`.
